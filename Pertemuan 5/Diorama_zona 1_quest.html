@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Audit Quest: Zona 1 — Brankas Materialitas SA 320</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0b0f19;
+      --panel-bg: rgba(15, 23, 42, 0.92);
+      --panel-solid: #0f172a;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --indigo: #6366f1;
+      --red: #ef4444;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --border-subtle: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      font-family: 'Share Tech Mono', monospace;
+      color: var(--text-main);
+      user-select: none;
+    }
+
+    /* Fullscreen 3D Canvas */
+    #webgl-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      outline: none;
+      cursor: grab;
+    }
+
+    #webgl-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* RPG HUD Overlay */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px;
+      gap: 10px;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .title-badge {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 2px solid var(--cyan);
+      border-radius: 10px;
+      padding: 10px 14px;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+      backdrop-filter: blur(8px);
+      max-width: 440px;
+    }
+
+    .title-badge h1 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
+      color: var(--cyan);
+      line-height: 1.55;
+      margin-bottom: 4px;
+    }
+
+    .title-badge p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Utility Toolbar */
+    .util-bar {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      background: var(--panel-bg);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 6px 8px;
+      backdrop-filter: blur(8px);
+    }
+
+    .btn-util {
+      background: #1e293b;
+      color: var(--text-main);
+      border: 1px solid #475569;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-util:hover {
+      border-color: var(--cyan);
+      background: #334155;
+      color: #ffffff;
+    }
+
+    .btn-util.active {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+    }
+
+    .btn-util.accent {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.18);
+      color: #fde68a;
+    }
+
+    /* XP Status Panel */
+    .status-panel {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 2px solid var(--amber);
+      border-radius: 10px;
+      padding: 10px 14px;
+      text-align: right;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.28);
+      backdrop-filter: blur(8px);
+      min-width: 205px;
+    }
+
+    .xp-text {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      color: #fbbf24;
+      margin-bottom: 6px;
+    }
+
+    .xp-status-tag {
+      font-size: 11px;
+      color: var(--emerald);
+      margin-bottom: 5px;
+      display: none;
+    }
+
+    .xp-status-tag.show {
+      display: block;
+    }
+
+    .progress-bar-container {
+      width: 100%;
+      height: 10px;
+      background: #1e293b;
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid #475569;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--amber), var(--emerald));
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Middle Area: Quest Log (Left) */
+    .mid-row {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      min-height: 0;
+    }
+
+    .quest-sidebar {
+      pointer-events: auto;
+      width: 320px;
+      max-width: calc(100vw - 28px);
+      background: var(--panel-bg);
+      border: 2px solid var(--indigo);
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: 0 0 22px rgba(99, 102, 241, 0.3);
+      backdrop-filter: blur(8px);
+    }
+
+    .quest-sidebar h2 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      color: #a5b4fc;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .quest-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .quest-item {
+      padding: 8px 10px;
+      background: rgba(30, 41, 59, 0.82);
+      border: 1px solid #475569;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .quest-item:hover {
+      border-color: var(--cyan);
+      background: rgba(51, 65, 85, 0.92);
+      transform: translateX(3px);
+    }
+
+    .quest-item.active {
+      border-color: var(--amber);
+      background: rgba(120, 53, 15, 0.42);
+      box-shadow: inset 0 0 10px rgba(245, 158, 11, 0.18);
+    }
+
+    .quest-item.completed {
+      border-color: var(--emerald);
+      background: rgba(6, 78, 59, 0.45);
+      color: #a7f3d0;
+    }
+
+    .quest-item.completed .q-title {
+      text-decoration: line-through;
+      opacity: 0.9;
+    }
+
+    .quest-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .q-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .badge-icon {
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    /* Bottom Dialogue Box */
+    .bottom-zone {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    .dialogue-card {
+      pointer-events: auto;
+      width: 860px;
+      max-width: 100%;
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px solid var(--cyan);
+      border-radius: 12px;
+      padding: 14px 18px;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      backdrop-filter: blur(10px);
+    }
+
+    .lecturer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .lecturer-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lecturer-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #0284c7;
+      border: 2px solid var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .lecturer-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      color: var(--cyan);
+      line-height: 1.4;
+    }
+
+    .lecturer-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .shortcut-pill {
+      font-size: 11px;
+      color: #cbd5e1;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+
+    .dialogue-content {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-main);
+      min-height: 46px;
+    }
+
+    .dialogue-content strong {
+      color: #fde68a;
+    }
+
+    .dialogue-feedback {
+      font-size: 12px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      display: none;
+    }
+
+    .dialogue-feedback.ok {
+      display: block;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid var(--emerald);
+      color: #a7f3d0;
+    }
+
+    .dialogue-feedback.err {
+      display: block;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid var(--red);
+      color: #fecaca;
+    }
+
+    .dialogue-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn-quest {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff;
+      border: 1px solid var(--cyan);
+      padding: 8px 14px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    }
+
+    .btn-quest:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.55);
+    }
+
+    .btn-quest.emerald {
+      background: linear-gradient(135deg, #059669, #047857);
+      border-color: var(--emerald);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-quest.amber {
+      background: linear-gradient(135deg, #d97706, #b45309);
+      border-color: var(--amber);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn-quest.choice {
+      background: #1e293b;
+      border: 1px solid #64748b;
+      box-shadow: none;
+      text-align: left;
+    }
+
+    .btn-quest.choice:hover {
+      border-color: var(--amber);
+      background: #334155;
+    }
+
+    /* 2D Hover Tooltip */
+    #hover-tooltip {
+      position: fixed;
+      z-index: 30;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1.5px solid var(--cyan);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      transform: translate(14px, -100%);
+      display: none;
+      max-width: 260px;
+    }
+
+    #hover-tooltip .tt-title {
+      color: var(--cyan);
+      font-weight: bold;
+      margin-bottom: 2px;
+    }
+
+    #hover-tooltip .tt-val {
+      color: #fde68a;
+      font-size: 11px;
+    }
+
+    /* Lab Kalkulator Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 680px;
+      max-width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--panel-solid);
+      border: 2px solid var(--amber);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 0 36px rgba(245, 158, 11, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 10px;
+    }
+
+    .modal-head h3 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
+      color: var(--amber);
+      line-height: 1.5;
+    }
+
+    .btn-close {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-family: 'Share Tech Mono', monospace;
+      cursor: pointer;
+    }
+
+    .btn-close:hover {
+      border-color: var(--red);
+      color: #fca5a5;
+    }
+
+    .slider-group {
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .slider-val {
+      color: var(--cyan);
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .sa-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .sa-table th, .sa-table td {
+      padding: 8px 10px;
+      border: 1px solid #334155;
+      text-align: left;
+    }
+
+    .sa-table th {
+      background: #1e293b;
+      color: var(--cyan);
+    }
+
+    .decision-banner {
+      padding: 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--red);
+      background: rgba(239, 68, 68, 0.14);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .decision-banner.ok {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .decision-banner.warn {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    /* Responsive Mobile */
+    @media (max-width: 820px) {
+      .hud-layer {
+        padding: 10px;
+      }
+      .quest-sidebar {
+        width: 100%;
+        max-height: 175px;
+        overflow-y: auto;
+      }
+      .title-badge h1 {
+        font-size: 9px;
+      }
+      .shortcut-pill {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fullscreen Three.js Canvas -->
+  <canvas id="webgl-canvas"></canvas>
+
+  <!-- 2D Hover Tooltip -->
+  <div id="hover-tooltip">
+    <div class="tt-title" id="tt-title">Objek</div>
+    <div class="tt-val" id="tt-val">Detail</div>
+  </div>
+
+  <!-- RPG HUD Overlay -->
+  <div class="hud-layer">
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="title-badge">
+        <h1>🛡️ AUDIT QUEST: ZONA 1 — BRANKAS MATERIALITAS</h1>
+        <p>SA 320 · KKP Index B.100 · PT Nusantara Teknologindo Utama (2023)</p>
+      </div>
+
+      <div class="util-bar">
+        <button class="btn-util" id="btn-reset" title="Shortcut: R">↺ Reset Kamera (R)</button>
+        <button class="btn-util" id="btn-dome">🔓 Buka Kubah</button>
+        <button class="btn-util" id="btn-pause" title="Shortcut: Space">⏸️ Jeda (Space)</button>
+        <button class="btn-util active" id="btn-sfx">🔊 SFX On</button>
+        <button class="btn-util accent" id="btn-lab">🧮 Lab Kalkulator EBT</button>
+      </div>
+
+      <div class="status-panel">
+        <div class="xp-text" id="xp-counter">ZONA 1 EXP: 0 / 400 XP</div>
+        <div class="xp-status-tag" id="xp-complete-tag">🏆 ZONA 1 TUNTAS (400/400 XP)</div>
+        <div class="progress-bar-container">
+          <div class="progress-bar-fill" id="progress-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Middle Row: Quest Log -->
+    <div class="mid-row">
+      <aside class="quest-sidebar">
+        <h2>
+          <span>📜 QUEST LOG ZONA 1</span>
+          <span id="quest-progress-label" style="color:#fbbf24;">0/4</span>
+        </h2>
+        <ul class="quest-list">
+          <li class="quest-item active" id="q-item-1" onclick="selectMission(1)">
+            <div class="quest-meta">
+              <span class="q-title">1.1 Verifikasi Basis EBT &amp; KKP B.100</span>
+              <span class="q-sub">Target: Terminal KKP B.100 (+100 XP)</span>
+            </div>
+            <span class="badge-icon" id="q-badge-1">⏳</span>
+          </li>
+          <li class="quest-item" id="q-item-2" onclick="selectMission(2)">
+            <div class="quest-meta">
+              <span class="q-title">1.2 Inspeksi 3 Pilar Materialitas</span>
+              <span class="q-sub" id="q2-sub">Progres: 0/3 pilar terinspeksi (+100 XP)</span>
+            </div>
+            <span class="badge-icon" id="q-badge-2">🔒</span>
+          </li>
+          <li class="quest-item" id="q-item-3" onclick="selectMission(3)">
+            <div class="quest-meta">
+              <span class="q-title">1.3 Uji Klasifikasi Salah Saji SA 320</span>
+              <span class="q-sub">Kuis Kasus Rp 450 Juta (+100 XP)</span>
+            </div>
+            <span class="badge-icon" id="q-badge-3">🔒</span>
+          </li>
+          <li class="quest-item" id="q-item-4" onclick="selectMission(4)">
+            <div class="quest-meta">
+              <span class="q-title">1.4 Pengesahan Tolok Ukur Zona 1</span>
+              <span class="q-sub">Target: Menara Komparator (+100 XP)</span>
+            </div>
+            <span class="badge-icon" id="q-badge-4">🔒</span>
+          </li>
+        </ul>
+      </aside>
+    </div>
+
+    <!-- Bottom Dialogue Card -->
+    <div class="bottom-zone">
+      <section class="dialogue-card">
+        <div class="lecturer-header">
+          <div class="lecturer-left">
+            <div class="lecturer-avatar">👨‍🏫</div>
+            <div>
+              <div class="lecturer-title">PROF. SUPRIYADI — AUDIT PARTNER (SA 320)</div>
+              <div class="lecturer-sub" id="dialogue-subtitle">Misi 1.1: Verifikasi Basis EBT &amp; KKP Index B.100</div>
+            </div>
+          </div>
+          <div class="shortcut-pill">⌨️ 1-5: Fokus Objek | R: Reset | Space: Jeda | Esc: Tutup Modal</div>
+        </div>
+        <div class="dialogue-content" id="dialogue-text">
+          Selamat datang di <strong>Zona 1: Brankas Materialitas</strong>, Junior Auditor! Langkah pertama sesuai SA 320 adalah memverifikasi basis Laba Sebelum Pajak (EBT Unaudited) pada <strong>Terminal KKP B.100</strong> di sisi kiri brankas. Klik objek 3D Terminal atau tekan tombol di bawah.
+        </div>
+        <div class="dialogue-feedback" id="dialogue-feedback"></div>
+        <div class="dialogue-actions" id="dialogue-actions">
+          <button class="btn-quest" onclick="completeMission1()">🔍 VERIFIKASI TERMINAL KKP B.100</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Modal Lab Kalkulator EBT & Tabel SA 320 -->
+  <div class="modal-backdrop" id="lab-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🧮 LAB KALKULATOR EBT &amp; TABEL SA 320 (REAL-TIME 3D)</h3>
+        <button class="btn-close" id="btn-close-lab">✕ Tutup (Esc)</button>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label-row">
+          <label for="slider-ebt">EBT Unaudited PT Nusantara Teknologindo Utama</label>
+          <span class="slider-val" id="val-ebt">Rp 20,0 Miliar</span>
+        </div>
+        <input type="range" id="slider-ebt" min="5" max="100" step="1" value="20">
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label-row">
+          <label for="slider-mis">Nilai Salah Saji Uji (Menara Komparator 3D)</label>
+          <span class="slider-val" style="color:#fca5a5;" id="val-mis">Rp 1.650 Juta (Rp 1,65 M)</span>
+        </div>
+        <input type="range" id="slider-mis" min="0" max="3000" step="25" value="1650">
+      </div>
+
+      <table class="sa-table">
+        <thead>
+          <tr>
+            <th>Tolok Ukur SA 320</th>
+            <th>Rumus</th>
+            <th>Nilai Ambang</th>
+            <th>Fungsi Audit</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="color:#38bdf8;font-weight:bold;">PM (Planning Materiality)</td>
+            <td>5% &times; EBT</td>
+            <td id="tbl-pm">Rp 1.000.000.000</td>
+            <td>Batas salah saji tingkat Laporan Keuangan</td>
+          </tr>
+          <tr>
+            <td style="color:#f59e0b;font-weight:bold;">TE (Performance Materiality)</td>
+            <td>60% &times; PM</td>
+            <td id="tbl-te">Rp 600.000.000</td>
+            <td>Margin keamanan pengujian substantif rinci</td>
+          </tr>
+          <tr>
+            <td style="color:#10b981;font-weight:bold;">SUM (Trivial Threshold)</td>
+            <td>5% &times; TE</td>
+            <td id="tbl-sum">Rp 30.000.000</td>
+            <td>Batas salah saji jelas tidak signifikan</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="decision-banner" id="lab-decision">
+        <strong>STATUS KEPUTUSAN AUDIT:</strong> Salah saji Rp 1.650.000.000 melampaui TE (Rp 600 Jt) &amp; PM (Rp 1,0 M). Wajib terbitkan <strong>Proposed AJE</strong>; jika ditolak manajemen, terbitkan <strong>Opini Wajar Dengan Pengecualian (TW)</strong>.
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn-util" id="btn-reset-lab">↺ Kembalikan ke Data Kasus (20 M / 1,65 M)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. AUDIO SYNTHESIZER (WEB AUDIO API)
+      // =========================================================================
+      let audioCtx = null;
+      let sfxEnabled = true;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playBeep(freq, duration, type, volume) {
+        if (!sfxEnabled) return;
+        try {
+          ensureAudio();
+          if (!audioCtx) return;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq || 560, audioCtx.currentTime);
+          gain.gain.setValueAtTime(volume || 0.1, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (duration || 0.09));
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + (duration || 0.09));
+        } catch (e) {}
+      }
+
+      function playFanfare() {
+        if (!sfxEnabled) return;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          setTimeout(() => playBeep(f, 0.16, 'triangle', 0.11), i * 100);
+        });
+      }
+
+      function playWrong() {
+        if (!sfxEnabled) return;
+        playBeep(220, 0.16, 'sawtooth', 0.07);
+        setTimeout(() => playBeep(185, 0.2, 'sawtooth', 0.07), 130);
+      }
+
+      // =========================================================================
+      // 2. GAMEPLAY & CALCULATOR STATE
+      // =========================================================================
+      const gameState = {
+        activeMission: 1,
+        completed: [false, false, false, false],
+        inspectedPillars: { pm: false, te: false, sum: false },
+        xp: 0,
+        domeOpen: false,
+        paused: false,
+        ebtMiliar: 20,        // Default Rp 20 M
+        misstatementJuta: 1650, // Default Rp 1.650 Jt (1,65 M)
+        towerAnimTarget: null   // Untuk animasi khusus Misi 1.3 (450 Jt -> 1650 Jt)
+      };
+
+      function formatIDR(num) {
+        const s = Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return 'Rp ' + s;
+      }
+
+      function formatShort(num) {
+        if (num >= 1e9) return 'Rp ' + (num / 1e9).toFixed(2).replace('.', ',') + ' M';
+        if (num >= 1e6) return 'Rp ' + Math.round(num / 1e6) + ' Jt';
+        return formatIDR(num);
+      }
+
+      // =========================================================================
+      // 3. THREE.JS SCENE SETUP (ZONA 1 — BRANKAS MATERIALITAS SA 320)
+      // =========================================================================
+      const canvas = document.getElementById('webgl-canvas');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b0f19);
+      scene.fog = new THREE.FogExp2(0x0b0f19, 0.022);
+
+      const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 200);
+      const HERO_CAM_POS = new THREE.Vector3(0, 12.5, 19.5);
+      const HERO_TARGET = new THREE.Vector3(0, 2.0, 0);
+      camera.position.copy(HERO_CAM_POS);
+
+      const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 7;
+      controls.maxDistance = 38;
+      controls.maxPolarAngle = Math.PI / 2.05;
+      controls.target.copy(HERO_TARGET);
+
+      // Camera Tween State (auto-cancel on manual drag/zoom)
+      let camTween = null;
+      function flyTo(posArr, tgtArr, duration) {
+        camTween = {
+          startPos: camera.position.clone(),
+          startTgt: controls.target.clone(),
+          endPos: new THREE.Vector3(posArr[0], posArr[1], posArr[2]),
+          endTgt: new THREE.Vector3(tgtArr[0], tgtArr[1], tgtArr[2]),
+          startTime: performance.now(),
+          duration: duration || 650
+        };
+      }
+      controls.addEventListener('start', () => {
+        camTween = null;
+      });
+
+      // Lighting
+      const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.68);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      dirLight.position.set(12, 22, 14);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(2048, 2048);
+      dirLight.shadow.camera.left = -16;
+      dirLight.shadow.camera.right = 16;
+      dirLight.shadow.camera.top = 16;
+      dirLight.shadow.camera.bottom = -16;
+      scene.add(dirLight);
+
+      const cyanLight = new THREE.PointLight(0x38bdf8, 1.8, 24);
+      cyanLight.position.set(-4, 7, 4);
+      scene.add(cyanLight);
+
+      const amberLight = new THREE.PointLight(0xf59e0b, 1.4, 22);
+      amberLight.position.set(4, 6, -3);
+      scene.add(amberLight);
+
+      // Helper: Diegetic 3D Sign (CanvasTexture)
+      function makeSignMesh(text, borderColor, textColor, width, height) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, 512, 128);
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 10;
+        ctx.strokeRect(6, 6, 500, 116);
+        ctx.fillStyle = textColor || '#f8fafc';
+        ctx.font = 'bold 48px "Share Tech Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 256, 66);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+        return new THREE.Mesh(new THREE.PlaneGeometry(width || 2.4, height || 0.6), mat);
+      }
+
+      // Base Dark Slab + Glowing Grid
+      const slab = new THREE.Mesh(
+        new THREE.BoxGeometry(22, 0.8, 18),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85, metalness: 0.2 })
+      );
+      slab.position.y = -0.4;
+      slab.receiveShadow = true;
+      scene.add(slab);
+
+      const gridHelper = new THREE.GridHelper(22, 22, 0x38bdf8, 0x1e293b);
+      gridHelper.position.y = 0.02;
+      scene.add(gridHelper);
+
+      // Octagonal Vault Platform
+      const vaultBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(7.2, 7.8, 0.5, 8),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.65 })
+      );
+      vaultBase.position.y = 0.25;
+      vaultBase.receiveShadow = true;
+      scene.add(vaultBase);
+
+      const vaultRim = new THREE.Mesh(
+        new THREE.TorusGeometry(7.35, 0.14, 12, 8),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x78350f, emissiveIntensity: 0.4, metalness: 0.8, roughness: 0.2 })
+      );
+      vaultRim.rotation.x = Math.PI / 2;
+      vaultRim.rotation.z = Math.PI / 8;
+      vaultRim.position.y = 0.52;
+      scene.add(vaultRim);
+
+      // Interactive Registry
+      const interactables = [];
+      const objectInfo = {
+        terminal: {
+          title: 'Terminal KKP Index B.100',
+          val: 'EBT Unaudited: Rp 20.000.000.000',
+          cam: [-7.5, 6.2, 8.5],
+          tgt: [-4.4, 1.8, 1.8]
+        },
+        pm: {
+          title: 'Pilar PM (Planning Materiality)',
+          val: '5% EBT = Rp 1.000.000.000',
+          cam: [-3.5, 7.2, 9.2],
+          tgt: [-1.8, 2.5, -1.2]
+        },
+        te: {
+          title: 'Pilar TE (Performance Materiality)',
+          val: '60% PM = Rp 600.000.000',
+          cam: [0.2, 6.2, 9.4],
+          tgt: [0.4, 2.0, 0.2]
+        },
+        sum: {
+          title: 'Pilar SUM (Trivial Threshold)',
+          val: '5% TE = Rp 30.000.000',
+          cam: [3.6, 5.2, 9.2],
+          tgt: [2.4, 1.4, -1.2]
+        },
+        tower: {
+          title: 'Menara Komparator Salah Saji',
+          val: 'Salah Saji Netto: Rp 1.650.000.000',
+          cam: [9.5, 7.5, 9.2],
+          tgt: [5.0, 2.6, 1.2]
+        }
+      };
+
+      function registerInteractive(id, mesh) {
+        mesh.userData.objId = id;
+        mesh.userData.origEmissive = mesh.material && mesh.material.emissive ? mesh.material.emissive.clone() : null;
+        mesh.userData.origEmissiveInt = mesh.material && mesh.material.emissiveIntensity !== undefined ? mesh.material.emissiveIntensity : 0;
+        interactables.push(mesh);
+      }
+
+      // -----------------------------------------------------------------------
+      // OBJECT 1: TERMINAL KKP INDEX B.100 + MINI JUNIOR AUDITOR
+      // -----------------------------------------------------------------------
+      const terminalGroup = new THREE.Group();
+      terminalGroup.position.set(-4.4, 0.5, 1.8);
+      scene.add(terminalGroup);
+
+      const deskMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(2.2, 1.1, 1.3),
+        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.4 })
+      );
+      deskMesh.position.y = 0.55;
+      deskMesh.castShadow = true;
+      registerInteractive('terminal', deskMesh);
+      terminalGroup.add(deskMesh);
+
+      const holoScreen = new THREE.Mesh(
+        new THREE.BoxGeometry(1.7, 1.0, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.7, transparent: true, opacity: 0.88 })
+      );
+      holoScreen.position.set(0, 1.65, -0.2);
+      registerInteractive('terminal', holoScreen);
+      terminalGroup.add(holoScreen);
+
+      const auditorBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.34, 0.95, 12),
+        new THREE.MeshStandardMaterial({ color: 0x6366f1, roughness: 0.4 })
+      );
+      auditorBody.position.set(0, 0.55, 1.1);
+      auditorBody.castShadow = true;
+      registerInteractive('terminal', auditorBody);
+      terminalGroup.add(auditorBody);
+
+      const auditorHead = new THREE.Mesh(
+        new THREE.SphereGeometry(0.25, 14, 14),
+        new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.4 })
+      );
+      auditorHead.position.set(0, 1.28, 1.1);
+      auditorHead.castShadow = true;
+      registerInteractive('terminal', auditorHead);
+      terminalGroup.add(auditorHead);
+
+      const signTerm = makeSignMesh('KKP B.100', '#38bdf8', '#38bdf8', 2.2, 0.55);
+      signTerm.position.set(0, 2.55, -0.2);
+      terminalGroup.add(signTerm);
+
+      // -----------------------------------------------------------------------
+      // OBJECTS 2, 3, 4: PILAR PM, TE, SUM
+      // -----------------------------------------------------------------------
+      const pillarRefs = {};
+      function buildPillar(id, x, z, initHeight, colorHex, signText, signColor) {
+        const grp = new THREE.Group();
+        grp.position.set(x, 0.5, z);
+        scene.add(grp);
+
+        const ped = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.95, 1.08, 0.3, 18),
+          new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.3 })
+        );
+        ped.position.y = 0.15;
+        ped.castShadow = true;
+        registerInteractive(id, ped);
+        grp.add(ped);
+
+        const col = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.68, 0.74, 1.0, 20),
+          new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.22, metalness: 0.55, roughness: 0.25 })
+        );
+        col.scale.y = initHeight;
+        col.position.y = 0.3 + initHeight / 2;
+        col.castShadow = true;
+        registerInteractive(id, col);
+        grp.add(col);
+
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.88, 0.06, 10, 28),
+          new THREE.MeshBasicMaterial({ color: colorHex })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.3 + initHeight + 0.15;
+        grp.add(ring);
+
+        const orb = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(0.38, 1),
+          new THREE.MeshBasicMaterial({ color: colorHex, wireframe: true })
+        );
+        orb.position.y = 0.3 + initHeight + 0.85;
+        registerInteractive(id, orb);
+        grp.add(orb);
+
+        const sign = makeSignMesh(signText, signColor, '#f8fafc', 2.2, 0.54);
+        sign.position.set(0, 0.3 + initHeight + 1.65, 0);
+        grp.add(sign);
+
+        pillarRefs[id] = { grp, col, ring, orb, sign, baseHeight: initHeight };
+      }
+
+      buildPillar('pm', -1.8, -1.2, 3.6, 0x38bdf8, 'PM 1,0 M', '#38bdf8');
+      buildPillar('te', 0.4, 0.2, 2.3, 0xf59e0b, 'TE 600 Jt', '#f59e0b');
+      buildPillar('sum', 2.4, -1.2, 0.9, 0x10b981, 'SUM 30 Jt', '#10b981');
+
+      // -----------------------------------------------------------------------
+      // OBJECT 5: MENARA KOMPARATOR SALAH SAJI (MISSTATEMENT TOWER)
+      // -----------------------------------------------------------------------
+      const towerGroup = new THREE.Group();
+      towerGroup.position.set(5.0, 0.5, 1.2);
+      scene.add(towerGroup);
+
+      const towerBase = new THREE.Mesh(
+        new THREE.BoxGeometry(1.9, 0.35, 1.9),
+        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.3 })
+      );
+      towerBase.position.y = 0.175;
+      registerInteractive('tower', towerBase);
+      towerGroup.add(towerBase);
+
+      // Rangka pengukur vertikal (4 tiang sudut)
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7, roughness: 0.3 });
+      [[-0.75, -0.75], [0.75, -0.75], [-0.75, 0.75], [0.75, 0.75]].forEach(([fx, fz]) => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 5.4, 8), frameMat);
+        post.position.set(fx, 2.85, fz);
+        registerInteractive('tower', post);
+        towerGroup.add(post);
+      });
+
+      const towerBarMat = new THREE.MeshStandardMaterial({
+        color: 0xef4444,
+        emissive: 0xdc2626,
+        emissiveIntensity: 0.55,
+        roughness: 0.25,
+        metalness: 0.4
+      });
+      const towerBar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.0, 1.15), towerBarMat);
+      towerBar.castShadow = true;
+      registerInteractive('tower', towerBar);
+      towerGroup.add(towerBar);
+
+      const signTower = makeSignMesh('MISSTATEMENT', '#ef4444', '#fca5a5', 2.6, 0.56);
+      signTower.position.set(0, 6.0, 0);
+      towerGroup.add(signTower);
+
+      // -----------------------------------------------------------------------
+      // GLASS DOME (KUBAH KACA TRANSPARAN)
+      // -----------------------------------------------------------------------
+      const domeMat = new THREE.MeshPhongMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.16,
+        shininess: 90,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const glassDome = new THREE.Mesh(
+        new THREE.SphereGeometry(7.3, 32, 20, 0, Math.PI * 2, 0, Math.PI / 2),
+        domeMat
+      );
+      glassDome.position.y = 0.5;
+      scene.add(glassDome);
+
+      const domeWire = new THREE.Mesh(
+        new THREE.SphereGeometry(7.33, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.18 })
+      );
+      domeWire.position.y = 0.5;
+      scene.add(domeWire);
+
+      // =========================================================================
+      // 4. UPDATE 3D HEIGHTS FROM EBT & MISSTATEMENT VALUES
+      // =========================================================================
+      let currentTowerHeight = 3.6;
+
+      function update3DScaleFromValues(overrideMisJuta) {
+        const ebt = gameState.ebtMiliar * 1e9;
+        const pm = ebt * 0.05;
+        const te = pm * 0.6;
+        const sum = te * 0.05;
+        const mis = (overrideMisJuta !== undefined ? overrideMisJuta : gameState.misstatementJuta) * 1e6;
+
+        // Skala visual 3D (maks 5.2 unit agar rapi di dalam kubah)
+        const maxRef = Math.max(pm * 1.8, 1.8e9);
+        const hPM = Math.max(1.2, Math.min(4.4, (pm / maxRef) * 5.0));
+        const hTE = Math.max(0.8, Math.min(3.4, (te / maxRef) * 5.0));
+        const hSUM = Math.max(0.45, Math.min(1.6, (sum / maxRef) * 5.0 + 0.35));
+        const hTower = Math.max(0.15, Math.min(5.1, (mis / maxRef) * 5.0));
+
+        const setPillarH = (id, h) => {
+          const p = pillarRefs[id];
+          p.col.scale.y = h;
+          p.col.position.y = 0.3 + h / 2;
+          p.ring.position.y = 0.3 + h + 0.15;
+          p.orb.position.y = 0.3 + h + 0.85;
+          p.sign.position.y = 0.3 + h + 1.65;
+          p.baseHeight = h;
+        };
+        setPillarH('pm', hPM);
+        setPillarH('te', hTE);
+        setPillarH('sum', hSUM);
+
+        currentTowerHeight = hTower;
+        towerBar.scale.y = hTower;
+        towerBar.position.y = 0.35 + hTower / 2;
+
+        // Warna batang komparator mengikuti ambang
+        if (mis <= sum) {
+          towerBarMat.color.setHex(0x10b981);
+          towerBarMat.emissive.setHex(0x059669);
+        } else if (mis <= te) {
+          towerBarMat.color.setHex(0xf59e0b);
+          towerBarMat.emissive.setHex(0xd97706);
+        } else {
+          towerBarMat.color.setHex(0xef4444);
+          towerBarMat.emissive.setHex(0xdc2626);
+        }
+
+        // Perbarui tooltip dinamis
+        objectInfo.terminal.val = 'EBT Unaudited: ' + formatIDR(ebt);
+        objectInfo.pm.val = '5% EBT = ' + formatIDR(pm);
+        objectInfo.te.val = '60% PM = ' + formatIDR(te);
+        objectInfo.sum.val = '5% TE = ' + formatIDR(sum);
+        objectInfo.tower.val = 'Salah Saji Uji: ' + formatIDR(mis);
+      }
+
+      // =========================================================================
+      // 5. RAYCASTER: HOVER TOOLTIP, HIGHLIGHT & CLICK (< 6px DRAG FILTER)
+      // =========================================================================
+      const raycaster = new THREE.Raycaster();
+      const mouseNDC = new THREE.Vector2();
+      const tooltipEl = document.getElementById('hover-tooltip');
+      const ttTitle = document.getElementById('tt-title');
+      const ttVal = document.getElementById('tt-val');
+      let hoveredId = null;
+      let pointerDown = { x: 0, y: 0 };
+
+      function setHighlight(objId) {
+        interactables.forEach(mesh => {
+          if (!mesh.material || !mesh.material.emissive) return;
+          if (objId && mesh.userData.objId === objId) {
+            mesh.material.emissiveIntensity = Math.max(0.85, mesh.userData.origEmissiveInt + 0.5);
+          } else {
+            mesh.material.emissiveIntensity = mesh.userData.origEmissiveInt;
+          }
+        });
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        pointerDown.x = e.clientX;
+        pointerDown.y = e.clientY;
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        mouseNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouseNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(mouseNDC, camera);
+        const hits = raycaster.intersectObjects(interactables, false);
+        if (hits.length > 0) {
+          const id = hits[0].object.userData.objId;
+          if (hoveredId !== id) {
+            hoveredId = id;
+            setHighlight(id);
+          }
+          canvas.style.cursor = 'pointer';
+          const info = objectInfo[id];
+          if (info) {
+            ttTitle.textContent = info.title;
+            ttVal.textContent = info.val;
+            tooltipEl.style.left = e.clientX + 'px';
+            tooltipEl.style.top = e.clientY + 'px';
+            tooltipEl.style.display = 'block';
+          }
+        } else {
+          if (hoveredId) {
+            hoveredId = null;
+            setHighlight(null);
+          }
+          canvas.style.cursor = 'grab';
+          tooltipEl.style.display = 'none';
+        }
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        const dist = Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y);
+        if (dist >= 6) return; // Drag, bukan klik
+
+        const rect = canvas.getBoundingClientRect();
+        mouseNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouseNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouseNDC, camera);
+        const hits = raycaster.intersectObjects(interactables, false);
+        if (hits.length > 0) {
+          handleObjectClick(hits[0].object.userData.objId);
+        }
+      });
+
+      function handleObjectClick(id) {
+        playBeep(620, 0.08, 'sine', 0.1);
+        const info = objectInfo[id];
+        if (info) flyTo(info.cam, info.tgt, 600);
+
+        if (id === 'terminal') {
+          if (!gameState.completed[0]) {
+            completeMission1();
+          } else {
+            showFeedback('ok', 'Terminal KKP B.100 sudah terverifikasi: EBT Unaudited Rp 20.000.000.000.');
+          }
+        } else if (id === 'pm' || id === 'te' || id === 'sum') {
+          inspectPillar(id);
+        } else if (id === 'tower') {
+          if (gameState.activeMission === 4 || (gameState.completed[0] && gameState.completed[1] && gameState.completed[2])) {
+            completeMission4();
+          } else {
+            showFeedback('ok', 'Menara Komparator: Salah saji netto Rp 1.650.000.000 melampaui TE (Rp 600 Jt) & PM (Rp 1,0 M). Selesaikan misi sebelumnya untuk mengesahkan.');
+          }
+        }
+      }
+
+      // =========================================================================
+      // 6. QUEST SYSTEM (4 SUB-MISI, TOTAL 400 XP)
+      // =========================================================================
+      const dialogueSub = document.getElementById('dialogue-subtitle');
+      const dialogueText = document.getElementById('dialogue-text');
+      const dialogueFeedback = document.getElementById('dialogue-feedback');
+      const dialogueActions = document.getElementById('dialogue-actions');
+
+      function showFeedback(type, msg) {
+        dialogueFeedback.className = 'dialogue-feedback ' + (type || '');
+        dialogueFeedback.textContent = msg || '';
+        if (!msg) dialogueFeedback.style.display = 'none';
+      }
+
+      function updateHUD() {
+        const doneCount = gameState.completed.filter(Boolean).length;
+        gameState.xp = doneCount * 100;
+        document.getElementById('xp-counter').textContent = 'ZONA 1 EXP: ' + gameState.xp + ' / 400 XP';
+        document.getElementById('progress-bar').style.width = (gameState.xp / 400) * 100 + '%';
+        document.getElementById('quest-progress-label').textContent = doneCount + '/4';
+
+        const doneTag = document.getElementById('xp-complete-tag');
+        if (doneCount === 4) doneTag.classList.add('show');
+        else doneTag.classList.remove('show');
+
+        for (let i = 1; i <= 4; i++) {
+          const item = document.getElementById('q-item-' + i);
+          const badge = document.getElementById('q-badge-' + i);
+          item.classList.remove('active', 'completed');
+          if (gameState.completed[i - 1]) {
+            item.classList.add('completed');
+            badge.textContent = '✅';
+          } else if (i === gameState.activeMission) {
+            item.classList.add('active');
+            badge.textContent = '⏳';
+          } else if (i === 1 || gameState.completed[i - 2]) {
+            badge.textContent = '⏳';
+          } else {
+            badge.textContent = '🔒';
+          }
+        }
+      }
+
+      window.selectMission = function (num) {
+        playBeep(480, 0.06, 'sine', 0.08);
+        gameState.activeMission = num;
+        showFeedback('', '');
+        updateHUD();
+
+        if (num === 1) {
+          flyTo(objectInfo.terminal.cam, objectInfo.terminal.tgt);
+          dialogueSub.textContent = 'Misi 1.1: Verifikasi Basis EBT & KKP Index B.100';
+          dialogueText.innerHTML = 'Periksa <strong>Terminal KKP B.100</strong> di sisi kiri brankas. Pastikan basis perhitungan materialitas menggunakan Laba Sebelum Pajak (EBT Unaudited) sebesar <strong>Rp 20.000.000.000</strong>.';
+          dialogueActions.innerHTML = gameState.completed[0]
+            ? '<button class="btn-quest emerald" onclick="selectMission(2)">➡️ LANJUT MISI 1.2</button>'
+            : '<button class="btn-quest" onclick="completeMission1()">🔍 VERIFIKASI TERMINAL KKP B.100</button>';
+        } else if (num === 2) {
+          flyTo([0, 8.8, 13.5], [0.3, 2.0, -0.8]);
+          renderMission2UI();
+        } else if (num === 3) {
+          flyTo([5.5, 7.5, 11.5], [2.5, 2.2, 0.5]);
+          dialogueSub.textContent = 'Misi 1.3: Uji Klasifikasi Salah Saji SA 320';
+          dialogueText.innerHTML = '<strong>Tantangan Prof. Supriyadi:</strong> "Jika ditemukan salah saji sebesar <strong>Rp 450.000.000</strong> (di atas SUM Rp 30 Jt, namun di bawah TE Rp 600 Jt), apa tindakan auditor yang tepat?"';
+          if (gameState.completed[2]) {
+            showFeedback('ok', 'Jawaban benar (B) telah tervalidasi! Salah saji Rp 450 Jt wajib dicatat di SUM Schedule dan dievaluasi secara agregat.');
+            dialogueActions.innerHTML = '<button class="btn-quest emerald" onclick="selectMission(4)">➡️ LANJUT MISI 1.4</button>';
+          } else {
+            dialogueActions.innerHTML =
+              '<button class="btn-quest choice" onclick="answerMission3(\'A\')">A. Abaikan sebagai Clearly Trivial</button>' +
+              '<button class="btn-quest choice" onclick="answerMission3(\'B\')">B. Catat di SUM Schedule &amp; evaluasi agregat</button>' +
+              '<button class="btn-quest choice" onclick="answerMission3(\'C\')">C. Langsung terbitkan Opini Disclaimer</button>';
+          }
+        } else if (num === 4) {
+          flyTo(objectInfo.tower.cam, objectInfo.tower.tgt);
+          dialogueSub.textContent = 'Misi 1.4: Pengesahan Tolok Ukur Zona 1';
+          dialogueText.innerHTML = 'Amati <strong>Menara Komparator Salah Saji</strong> di sisi kanan. Total salah saji netto PT NTU sebesar <strong>Rp 1.650.000.000</strong> jauh melampaui TE (Rp 600 Jt) maupun PM (Rp 1,0 M). Sahkan kesimpulan Zona 1!';
+          dialogueActions.innerHTML = gameState.completed[3]
+            ? '<button class="btn-quest emerald" onclick="resetCamera()">🏆 ZONA 1 TUNTAS — LIHAT IKHTISAR</button>'
+            : '<button class="btn-quest amber" onclick="completeMission4()">⚖️ SAHKAN TOLOK UKUR ZONA 1</button>';
+        }
+      };
+
+      window.completeMission1 = function () {
+        if (!gameState.completed[0]) {
+          gameState.completed[0] = true;
+          playFanfare();
+        }
+        gameState.activeMission = 2;
+        updateHUD();
+        showFeedback('ok', '✅ Misi 1.1 Selesai (+100 XP)! EBT Unaudited Rp 20.000.000.000 pada KKP B.100 terverifikasi.');
+        dialogueActions.innerHTML = '<button class="btn-quest emerald" onclick="selectMission(2)">➡️ LANJUT MISI 1.2: INSPEKSI 3 PILAR</button>';
+      };
+
+      function renderMission2UI() {
+        const p = gameState.inspectedPillars;
+        const count = (p.pm ? 1 : 0) + (p.te ? 1 : 0) + (p.sum ? 1 : 0);
+        document.getElementById('q2-sub').textContent = 'Progres: ' + count + '/3 pilar terinspeksi (+100 XP)';
+        dialogueSub.textContent = 'Misi 1.2: Inspeksi 3 Pilar Materialitas (' + count + '/3)';
+        dialogueText.innerHTML = 'Inspeksi ketiga pilar materialitas di tengah brankas — <strong>PM (Cyan)</strong>, <strong>TE (Amber)</strong>, dan <strong>SUM (Emerald)</strong> — dengan mengklik langsung di adegan 3D atau melalui tombol di bawah.';
+
+        if (count === 3) {
+          dialogueActions.innerHTML = '<button class="btn-quest emerald" onclick="selectMission(3)">➡️ LANJUT MISI 1.3: UJI KLASIFIKASI</button>';
+        } else {
+          dialogueActions.innerHTML =
+            '<button class="btn-quest ' + (p.pm ? 'emerald' : '') + '" onclick="inspectPillar(\'pm\')">' + (p.pm ? '✅' : '🔍') + ' Pilar PM (1,0 M)</button>' +
+            '<button class="btn-quest ' + (p.te ? 'emerald' : 'amber') + '" onclick="inspectPillar(\'te\')">' + (p.te ? '✅' : '🔍') + ' Pilar TE (600 Jt)</button>' +
+            '<button class="btn-quest ' + (p.sum ? 'emerald' : '') + '" onclick="inspectPillar(\'sum\')">' + (p.sum ? '✅' : '🔍') + ' Pilar SUM (30 Jt)</button>';
+        }
+      }
+
+      window.inspectPillar = function (key) {
+        if (!gameState.inspectedPillars[key]) {
+          gameState.inspectedPillars[key] = true;
+          playBeep(700, 0.09, 'triangle', 0.1);
+        }
+        const info = objectInfo[key];
+        if (info) flyTo(info.cam, info.tgt, 580);
+
+        const p = gameState.inspectedPillars;
+        const count = (p.pm ? 1 : 0) + (p.te ? 1 : 0) + (p.sum ? 1 : 0);
+        document.getElementById('q2-sub').textContent = 'Progres: ' + count + '/3 pilar terinspeksi (+100 XP)';
+
+        const labels = {
+          pm: 'Pilar PM (5% EBT = Rp 1,0 M): Batas salah saji tingkat Laporan Keuangan keseluruhan.',
+          te: 'Pilar TE (60% PM = Rp 600 Jt): Performance Materiality sebagai margin keamanan pengujian substantif.',
+          sum: 'Pilar SUM (5% TE = Rp 30 Jt): Batas Clearly Trivial; selisih di atasnya wajib dicatat.'
+        };
+
+        if (count === 3 && !gameState.completed[1]) {
+          gameState.completed[1] = true;
+          gameState.activeMission = 3;
+          playFanfare();
+          updateHUD();
+          showFeedback('ok', '✅ Misi 1.2 Selesai (+100 XP)! Ketiga pilar (PM, TE, SUM) telah tervalidasi.');
+          renderMission2UI();
+        } else {
+          showFeedback('ok', 'Terinspeksi (' + count + '/3): ' + labels[key]);
+          if (gameState.activeMission === 2) renderMission2UI();
+        }
+      };
+
+      window.answerMission3 = function (choice) {
+        if (choice === 'B') {
+          if (!gameState.completed[2]) {
+            gameState.completed[2] = true;
+            gameState.activeMission = 4;
+            playFanfare();
+            updateHUD();
+          }
+          showFeedback('ok', '✅ Benar (+100 XP)! Rp 450 Jt > SUM (Rp 30 Jt), wajib dicatat di SUM Schedule & dievaluasi agregat. Menara Komparator mengilustrasikan level 450 Jt lalu kembali ke 1,65 M.');
+          dialogueActions.innerHTML = '<button class="btn-quest emerald" onclick="selectMission(4)">➡️ LANJUT MISI 1.4: PENGESAHAN</button>';
+
+          // Animasi Menara Komparator ke 450 Jt lalu kembali ke 1650 Jt
+          update3DScaleFromValues(450);
+          setTimeout(() => {
+            update3DScaleFromValues(gameState.misstatementJuta);
+          }, 2200);
+        } else if (choice === 'A') {
+          playWrong();
+          showFeedback('err', '❌ Kurang tepat. Clearly Trivial hanya berlaku untuk salah saji di bawah SUM (Rp 30 Juta). Rp 450 Juta jauh di atas Rp 30 Juta! Coba lagi.');
+        } else {
+          playWrong();
+          showFeedback('err', '❌ Kurang tepat. Opini Disclaimer diterbitkan karena pembatasan ruang lingkup yang pervasif, bukan karena salah saji Rp 450 Juta yang masih di bawah TE. Coba lagi.');
+        }
+      };
+
+      window.completeMission4 = function () {
+        if (!gameState.completed[3]) {
+          gameState.completed[3] = true;
+          playFanfare();
+        }
+        updateHUD();
+        flyTo([0, 12.5, 19.5], [0, 2.0, 0], 750);
+        showFeedback('ok', '🏆 ZONA 1 TUNTAS (400/400 XP)! Salah saji netto Rp 1,65 M > TE (Rp 600 Jt) & PM (Rp 1,0 M) sehingga wajib diterbitkan Proposed AJE.');
+        dialogueActions.innerHTML =
+          '<button class="btn-quest amber" onclick="openLabModal()">🧮 BUKA LAB KALKULATOR EBT</button>' +
+          '<button class="btn-quest emerald" onclick="resetCamera()">↺ LIHAT IKHTISAR 3D</button>';
+      };
+
+      // =========================================================================
+      // 7. UTILITY BUTTONS, LAB MODAL & KEYBOARD SHORTCUTS
+      // =========================================================================
+      window.resetCamera = function () {
+        playBeep(440, 0.06, 'sine', 0.08);
+        flyTo([HERO_CAM_POS.x, HERO_CAM_POS.y, HERO_CAM_POS.z], [HERO_TARGET.x, HERO_TARGET.y, HERO_TARGET.z], 650);
+      };
+
+      const btnReset = document.getElementById('btn-reset');
+      const btnDome = document.getElementById('btn-dome');
+      const btnPause = document.getElementById('btn-pause');
+      const btnSfx = document.getElementById('btn-sfx');
+      const btnLab = document.getElementById('btn-lab');
+      const labModal = document.getElementById('lab-modal');
+      const btnCloseLab = document.getElementById('btn-close-lab');
+      const btnResetLab = document.getElementById('btn-reset-lab');
+      const sliderEbt = document.getElementById('slider-ebt');
+      const sliderMis = document.getElementById('slider-mis');
+
+      btnReset.addEventListener('click', window.resetCamera);
+
+      btnDome.addEventListener('click', () => {
+        gameState.domeOpen = !gameState.domeOpen;
+        playBeep(gameState.domeOpen ? 680 : 380, 0.1, 'triangle', 0.09);
+        btnDome.textContent = gameState.domeOpen ? '🔒 Tutup Kubah' : '🔓 Buka Kubah';
+        btnDome.classList.toggle('active', gameState.domeOpen);
+      });
+
+      function togglePause() {
+        gameState.paused = !gameState.paused;
+        playBeep(420, 0.06, 'sine', 0.07);
+        btnPause.textContent = gameState.paused ? '▶️ Putar (Space)' : '⏸️ Jeda (Space)';
+        btnPause.classList.toggle('active', gameState.paused);
+      }
+      btnPause.addEventListener('click', togglePause);
+
+      btnSfx.addEventListener('click', () => {
+        sfxEnabled = !sfxEnabled;
+        btnSfx.textContent = sfxEnabled ? '🔊 SFX On' : '🔇 SFX Off';
+        btnSfx.classList.toggle('active', sfxEnabled);
+        if (sfxEnabled) playBeep(600, 0.08, 'sine', 0.08);
+      });
+
+      window.openLabModal = function () {
+        playBeep(540, 0.07, 'sine', 0.08);
+        labModal.classList.add('open');
+      };
+
+      function closeLabModal() {
+        labModal.classList.remove('open');
+      }
+
+      btnLab.addEventListener('click', window.openLabModal);
+      btnCloseLab.addEventListener('click', closeLabModal);
+      labModal.addEventListener('click', (e) => {
+        if (e.target === labModal) closeLabModal();
+      });
+
+      function syncLabUI() {
+        const ebtM = Number(sliderEbt.value);
+        const misJt = Number(sliderMis.value);
+        gameState.ebtMiliar = ebtM;
+        gameState.misstatementJuta = misJt;
+
+        const ebt = ebtM * 1e9;
+        const pm = ebt * 0.05;
+        const te = pm * 0.6;
+        const sum = te * 0.05;
+        const mis = misJt * 1e6;
+
+        document.getElementById('val-ebt').textContent = 'Rp ' + ebtM + ',0 Miliar';
+        document.getElementById('val-mis').textContent = formatIDR(mis) + ' (' + formatShort(mis) + ')';
+        document.getElementById('tbl-pm').textContent = formatIDR(pm);
+        document.getElementById('tbl-te').textContent = formatIDR(te);
+        document.getElementById('tbl-sum').textContent = formatIDR(sum);
+
+        const dec = document.getElementById('lab-decision');
+        dec.classList.remove('ok', 'warn');
+        if (mis <= sum) {
+          dec.classList.add('ok');
+          dec.innerHTML = '<strong>STATUS KEPUTUSAN: CLEARLY TRIVIAL.</strong> Salah saji (' + formatShort(mis) + ') berada di bawah batas SUM (' + formatShort(sum) + '). Dapat diabaikan dari rekapitulasi.';
+        } else if (mis <= te) {
+          dec.classList.add('warn');
+          dec.innerHTML = '<strong>STATUS KEPUTUSAN: CATAT DI SUM SCHEDULE.</strong> Salah saji (' + formatShort(mis) + ') melampaui SUM (' + formatShort(sum) + ') namun di bawah TE (' + formatShort(te) + '). Wajib dievaluasi secara agregat.';
+        } else {
+          dec.innerHTML = '<strong>STATUS KEPUTUSAN: WAJIB PROPOSED AJE &amp; RISIKO OPINI TW!</strong> Salah saji (' + formatShort(mis) + ') melampaui TE (' + formatShort(te) + ')' + (mis > pm ? ' dan PM (' + formatShort(pm) + ')' : '') + '. Jika ditolak manajemen, terbitkan Opini Wajar Dengan Pengecualian (SA 705).';
+        }
+
+        update3DScaleFromValues();
+      }
+
+      sliderEbt.addEventListener('input', syncLabUI);
+      sliderMis.addEventListener('input', syncLabUI);
+      btnResetLab.addEventListener('click', () => {
+        sliderEbt.value = 20;
+        sliderMis.value = 1650;
+        syncLabUI();
+        playBeep(500, 0.07, 'sine', 0.08);
+      });
+
+      // Keyboard Shortcuts: 1-5 focus objects, R reset, Space pause, Esc close modal
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.key === 'Escape') {
+          closeLabModal();
+        } else if (e.key === 'r' || e.key === 'R') {
+          window.resetCamera();
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          togglePause();
+        } else if (e.key === '1') {
+          flyTo(objectInfo.terminal.cam, objectInfo.terminal.tgt);
+        } else if (e.key === '2') {
+          flyTo(objectInfo.pm.cam, objectInfo.pm.tgt);
+        } else if (e.key === '3') {
+          flyTo(objectInfo.te.cam, objectInfo.te.tgt);
+        } else if (e.key === '4') {
+          flyTo(objectInfo.sum.cam, objectInfo.sum.tgt);
+        } else if (e.key === '5') {
+          flyTo(objectInfo.tower.cam, objectInfo.tower.tgt);
+        }
+      });
+
+      // =========================================================================
+      // 8. ANIMATION LOOP & WINDOW RESIZE
+      // =========================================================================
+      const clock = new THREE.Clock();
+      let animTime = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, clock.getDelta());
+
+        if (!gameState.paused) {
+          animTime += dt;
+          // Rotasi orb & cincin di 3 pilar
+          ['pm', 'te', 'sum'].forEach((id, idx) => {
+            const p = pillarRefs[id];
+            p.orb.rotation.y = animTime * (1.1 + idx * 0.25);
+            p.orb.rotation.x = animTime * 0.5;
+            p.orb.position.y = 0.3 + p.baseHeight + 0.85 + Math.sin(animTime * 2.5 + idx) * 0.1;
+          });
+          // Animasi halus layar terminal
+          holoScreen.material.emissiveIntensity = 0.6 + Math.sin(animTime * 3.0) * 0.15;
+        }
+
+        // Animasi buka/tutup Kubah Kaca
+        const targetDomeY = gameState.domeOpen ? 7.5 : 0.5;
+        const targetDomeOp = gameState.domeOpen ? 0.03 : 0.16;
+        glassDome.position.y += (targetDomeY - glassDome.position.y) * 0.08;
+        domeWire.position.y = glassDome.position.y;
+        domeMat.opacity += (targetDomeOp - domeMat.opacity) * 0.08;
+        domeWire.material.opacity = domeMat.opacity * 1.1;
+
+        // Smooth camera tween
+        if (camTween) {
+          const u = Math.min(1, (performance.now() - camTween.startTime) / camTween.duration);
+          const ease = 1 - Math.pow(1 - u, 3);
+          camera.position.lerpVectors(camTween.startPos, camTween.endPos, ease);
+          controls.target.lerpVectors(camTween.startTgt, camTween.endTgt, ease);
+          if (u >= 1) camTween = null;
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      window.onload = function () {
+        syncLabUI();
+        updateHUD();
+        animate();
+      };
+    })();
+  </script>
+</body>
+</html>
