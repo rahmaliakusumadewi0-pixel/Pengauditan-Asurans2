@@ -3,11 +3,13 @@
 **Identitas Mahasiswa**
 
 Nama             : Rahma Lia Kusuma Dewi
+
 NIM              : 12030124130188
-Program Studi    : Akuntansi
-Universitas      : Universitas Diponegoro
+
 Mata Kuliah      : Pengauditan dan Asurans 2
+
 Kelas            : F
+
 
 **Deskripsi Repository**
 
