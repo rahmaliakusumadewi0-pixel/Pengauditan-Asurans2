@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anatomi Interaktif: Sales &amp; Collection Verification Test Rig</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['EB Garamond', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            nocturne: {
+              bg: '#0a101d',
+              low: '#0e1626',
+              base: '#111b2e',
+              high: '#17243c',
+              outline: '#384d73',
+              variant: '#21304d',
+              brass: '#dfaa5b',
+              sky: '#7cc4e8',
+              mint: '#52d19c',
+              coral: '#f27474',
+              amber: '#e07a5f',
+              text: '#f2ece1',
+              muted: '#9ba8bf'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar & subtle isometric animations */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a101d; }
+    ::-webkit-scrollbar-thumb { background: #21304d; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #384d73; }
+
+    @keyframes pulseBeacon {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.18); opacity: 0.45; }
+    }
+    .beacon-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseBeacon 2s ease-in-out infinite;
+    }
+
+    @keyframes flowDash {
+      to { stroke-dashoffset: -48; }
+    }
+    .animated-wire {
+      stroke-dasharray: 6 6;
+      animation: flowDash 1.4s linear infinite;
+    }
+
+    .node-group {
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), filter 0.25s ease;
+    }
+    .node-group:hover {
+      filter: drop-shadow(0 0 12px rgba(223, 170, 91, 0.35));
+    }
+    .node-selected polygon.base-plate,
+    .node-selected rect.base-plate {
+      stroke: #dfaa5b !important;
+      stroke-width: 2.5px !important;
+      fill: #1c2c4a !important;
+    }
+  </style>
+</head>
+<body class="bg-nocturne-bg text-nocturne-text font-sans antialiased selection:bg-nocturne-brass selection:text-nocturne-bg min-h-screen flex flex-col">
+
+  <!-- Top Navigation & Mode Switcher -->
+  <header class="border-b border-nocturne-variant bg-nocturne-low/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span class="px-2 py-0.5 text-xs font-mono uppercase tracking-wider rounded bg-nocturne-brass/15 text-nocturne-brass border border-nocturne-brass/30">
+            BEDAH ANATOMI DOKUMEN
+          </span>
+          <span class="px-2 py-0.5 text-xs font-mono uppercase tracking-wider rounded bg-nocturne-sky/15 text-nocturne-sky border border-nocturne-sky/30">
+            KKP B.100 · ARENS CH. 14–16
+          </span>
+        </div>
+        <h1 class="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-nocturne-text">
+          Anatomi Interaktif: <span class="italic text-nocturne-brass">Audit Verification Test Rig</span>
+        </h1>
+      </div>
+
+      <!-- Layer Perspective Tabs -->
+      <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Lapisan Anatomi Sistem">
+        <button onclick="setLayer('all')" id="tab-all" class="layer-tab px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider border transition-all bg-nocturne-brass text-nocturne-bg border-nocturne-brass font-semibold">
+          0. Arsitektur Utuh
+        </button>
+        <button onclick="setLayer('ui')" id="tab-ui" class="layer-tab px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider border border-nocturne-outline bg-nocturne-base text-nocturne-muted hover:text-nocturne-text transition-all">
+          1. Lapisan Antarmuka &amp; Kontrol
+        </button>
+        <button onclick="setLayer('rig')" id="tab-rig" class="layer-tab px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider border border-nocturne-outline bg-nocturne-base text-nocturne-muted hover:text-nocturne-text transition-all">
+          2. 4 Stasiun Mekanik SVG
+        </button>
+        <button onclick="setLayer('engine')" id="tab-engine" class="layer-tab px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider border border-nocturne-outline bg-nocturne-base text-nocturne-muted hover:text-nocturne-text transition-all">
+          3. Mesin Statistik &amp; Data KKP
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Interactive Blueprint Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Left & Center: Interactive Exploded Isometric Blueprint (7 cols) -->
+    <section class="lg:col-span-7 bg-nocturne-base border border-nocturne-variant rounded-xl p-4 sm:p-6 shadow-xl flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-nocturne-variant pb-3">
+        <div>
+          <h2 class="font-serif text-xl text-nocturne-text">Diagram Eksplosi Struktural &amp; Aliran Data</h2>
+          <p class="text-xs font-mono text-nocturne-muted uppercase tracking-wider mt-0.5">
+            Klik komponen mana pun pada skema atau gunakan tombol simulasi aliran
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="toggleExplode()" id="btn-explode" class="px-3 py-1.5 rounded-lg text-xs font-mono uppercase tracking-wider bg-nocturne-high border border-nocturne-brass/50 text-nocturne-brass hover:bg-nocturne-brass hover:text-nocturne-bg transition-all">
+            Mode Terpisah (Exploded)
+          </button>
+          <button onclick="triggerSignalPulse()" class="px-3 py-1.5 rounded-lg text-xs font-mono uppercase tracking-wider bg-nocturne-sky/15 border border-nocturne-sky/40 text-nocturne-sky hover:bg-nocturne-sky hover:text-nocturne-bg transition-all">
+            Uji Sinyal State
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive SVG Structural Anatomy Map -->
+      <div class="relative bg-nocturne-bg border border-nocturne-variant rounded-lg overflow-hidden p-2">
+        <svg id="anatomy-svg" viewBox="0 0 760 560" class="w-full h-auto block select-none" role="img" aria-label="Peta Anatomi Interaktif Dokumen Audit Rig">
+          <defs>
+            <marker id="arrowGold" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#dfaa5b"/>
+            </marker>
+            <marker id="arrowBlue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#7cc4e8"/>
+            </marker>
+            <marker id="arrowMint" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#52d19c"/>
+            </marker>
+          </defs>
+
+          <!-- Background Technical Grid -->
+          <g stroke="#17243c" stroke-width="1" opacity="0.6">
+            <line x1="0" y1="70" x2="760" y2="70"/><line x1="0" y1="140" x2="760" y2="140"/>
+            <line x1="0" y1="210" x2="760" y2="210"/><line x1="0" y1="280" x2="760" y2="280"/>
+            <line x1="0" y1="350" x2="760" y2="350"/><line x1="0" y1="420" x2="760" y2="420"/>
+            <line x1="0" y1="490" x2="760" y2="490"/>
+            <line x1="120" y1="0" x2="120" y2="560"/><line x1="240" y1="0" x2="240" y2="560"/>
+            <line x1="360" y1="0" x2="360" y2="560"/><line x1="480" y1="0" x2="480" y2="560"/>
+            <line x1="600" y1="0" x2="600" y2="560"/>
+          </g>
+
+          <!-- LAYER 1: PRESENTATION & CONTROL DECK (TOP TIER) -->
+          <g id="group-tier-ui" class="transition-transform duration-500">
+            <text x="24" y="28" fill="#9ba8bf" font-family="JetBrains Mono" font-size="10" letter-spacing="1.5">TIER 1 // LAPISAN PRESENTASI &amp; KONTROL INTERAKTIF</text>
+
+            <!-- Node: Hero Header & Action Bar -->
+            <g id="node-hero" class="node-group" onclick="selectOrgan('hero')">
+              <rect class="base-plate" x="24" y="40" width="220" height="72" rx="6" fill="#111b2e" stroke="#384d73" stroke-width="1.5"/>
+              <text x="38" y="62" fill="#dfaa5b" font-family="JetBrains Mono" font-size="10" font-weight="600">01. HERO &amp; BATCH RUNNER</text>
+              <text x="38" y="80" fill="#f2ece1" font-family="Inter" font-size="12" font-weight="600">Header + Export CSV</text>
+              <text x="38" y="97" fill="#9ba8bf" font-family="JetBrains Mono" font-size="10">runOpticalSort() · exportKkpCsv()</text>
+            </g>
+
+            <!-- Node: Telemetry Strip -->
+            <g id="node-telemetry" class="node-group" onclick="selectOrgan('telemetry')">
+              <rect class="base-plate" x="264" y="40" width="230" height="72" rx="6" fill="#111b2e" stroke="#384d73" stroke-width="1.5"/>
+              <text x="278" y="62" fill="#7cc4e8" font-family="JetBrains Mono" font-size="10" font-weight="600">02. LIVE TELEMETRY STRIP</text>
+              <text x="278" y="80" fill="#f2ece1" font-family="Inter" font-size="12" font-weight="600">KPI n, SER, TER, CUER &amp; Vonis</text>
+              <text x="278" y="97" fill="#9ba8bf" font-family="JetBrains Mono" font-size="10">5 Kartu Metrik Real-Time</text>
+            </g>
+
+            <!-- Node: Control Console -->
+            <g id="node-console" class="node-group" onclick="selectOrgan('console')">
+              <rect class="base-plate" x="514" y="40" width="222" height="72" rx="6" fill="#111b2e" stroke="#384d73" stroke-width="1.5"/>
+              <text x="528" y="62" fill="#52d19c" font-family="JetBrains Mono" font-size="10" font-weight="600">03. RIG CONTROL CONSOLE</text>
+              <text x="528" y="80" fill="#f2ece1" font-family="Inter" font-size="12" font-weight="600">6 Tuas Audit &amp; Slider n/TER</text>
+              <text x="528" y="97" fill="#9ba8bf" font-family="JetBrains Mono" font-size="10">Mutator appState + SA 265</text>
+            </g>
+          </g>
+
+          <!-- Data Flow Wires Tier 1 <-> Tier 2 -->
+          <g id="wires-1-2" opacity="0.75">
+            <path d="M 625 112 L 625 152 L 380 152 L 380 175" fill="none" stroke="#dfaa5b" stroke-width="1.6" class="animated-wire" marker-end="url(#arrowGold)"/>
+            <path d="M 380 175 L 380 112" fill="none" stroke="#7cc4e8" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#arrowBlue)"/>
+          </g>
+
+          <!-- LAYER 2: ISOMETRIC SVG MECHANICAL RIG (CORE TIER) -->
+          <g id="group-tier-rig" class="transition-transform duration-500">
+            <text x="24" y="166" fill="#dfaa5b" font-family="JetBrains Mono" font-size="10" letter-spacing="1.5">TIER 2 // MESIN VERIFIKASI ISOMETRIK (4 STASIUN SVG)</text>
+
+            <!-- Isometric Chassis Outline -->
+            <polygon points="380,176 720,278 380,380 40,278" fill="#0e1626" stroke="#21304d" stroke-width="1.5"/>
+
+            <!-- Station 1: Dual-Rail Optical Sorter -->
+            <g id="node-station-rail" class="node-group node-selected" onclick="selectOrgan('station_rail')">
+              <polygon class="base-plate" points="380,186 520,232 380,278 240,232" fill="#111b2e" stroke="#dfaa5b" stroke-width="2"/>
+              <text x="380" y="226" text-anchor="middle" fill="#dfaa5b" font-family="JetBrains Mono" font-size="10" font-weight="600">STASIUN 1: DUAL-RAIL SORTER</text>
+              <text x="380" y="242" text-anchor="middle" fill="#f2ece1" font-family="Inter" font-size="11">Vouching (SJ→BL) vs Tracing (BL→SJ)</text>
+              <circle cx="380" cy="202" r="5" fill="#f27474" class="beacon-pulse"/>
+            </g>
+
+            <!-- Station 2: 3-Way Match Caliper -->
+            <g id="node-station-caliper" class="node-group" onclick="selectOrgan('station_caliper')">
+              <polygon class="base-plate" points="585,236 700,278 585,320 470,278" fill="#111b2e" stroke="#384d73" stroke-width="1.5"/>
+              <text x="585" y="274" text-anchor="middle" fill="#7cc4e8" font-family="JetBrains Mono" font-size="10" font-weight="600">STASIUN 2: 3-WAY CALIPER</text>
+              <text x="585" y="290" text-anchor="middle" fill="#f2ece1" font-family="Inter" font-size="11">Kalibrasi SO = BL = SI</text>
+            </g>
+
+            <!-- Station 3: Cutoff Chronograph -->
+            <g id="node-station-chrono" class="node-group" onclick="selectOrgan('station_chrono')">
+              <polygon class="base-plate" points="175,236 290,278 175,320 60,278" fill="#111b2e" stroke="#384d73" stroke-width="1.5"/>
+              <text x="175" y="274" text-anchor="middle" fill="#e07a5f" font-family="JetBrains Mono" font-size="10" font-weight="600">STASIUN 3: CHRONOGRAPH</text>
+              <text x="175" y="290" text-anchor="middle" fill="#f2ece1" font-family="Inter" font-size="11">Cutoff H-5 / H+5 (31 Des)</text>
+            </g>
+
+            <!-- Station 4: Geneva SoD Interlock -->
+            <g id="node-station-geneva" class="node-group" onclick="selectOrgan('station_geneva')">
+              <polygon class="base-plate" points="380,286 520,332 380,378 240,332" fill="#111b2e" stroke="#384d73" stroke-width="1.5"/>
+              <text x="380" y="328" text-anchor="middle" fill="#52d19c" font-family="JetBrains Mono" font-size="10" font-weight="600">STASIUN 4: GENEVA INTERLOCK</text>
+              <text x="380" y="344" text-anchor="middle" fill="#f2ece1" font-family="Inter" font-size="11">Kunci SoD Kasir vs Piutang (Lapping)</text>
+            </g>
+          </g>
+
+          <!-- Data Flow Wires Tier 2 <-> Tier 3 -->
+          <g id="wires-2-3" opacity="0.75">
+            <path d="M 190 380 L 190 432" fill="none" stroke="#52d19c" stroke-width="1.6" class="animated-wire" marker-end="url(#arrowMint)"/>
+            <path d="M 380 380 L 380 432" fill="none" stroke="#dfaa5b" stroke-width="1.6" class="animated-wire" marker-end="url(#arrowGold)"/>
+            <path d="M 570 380 L 570 432" fill="none" stroke="#7cc4e8" stroke-width="1.6" class="animated-wire" marker-end="url(#arrowBlue)"/>
+          </g>
+
+          <!-- LAYER 3: DATA STORE, STATISTICAL ENGINE & WORKING PAPERS (BOTTOM TIER) -->
+          <g id="group-tier-engine" class="transition-transform duration-500">
+            <text x="24" y="422" fill="#9ba8bf" font-family="JetBrains Mono" font-size="10" letter-spacing="1.5">TIER 3 // DATA SPESIMEN, MESIN BINOMIAL &amp; JURNAL KOREKSI</text>
+
+            <!-- Node: Specimen Bench -->
+            <g id="node-specimens" class="node-group" onclick="selectOrgan('specimens')">
+              <rect class="base-plate" x="24" y="434" width="225" height="96" rx="6" fill="#111b2e" stroke="#384d73" stroke-width="1.5"/>
+              <text x="38" y="456" fill="#52d19c" font-family="JetBrains Mono" font-size="10" font-weight="600">08. SPECIMENS &amp; DOSSIER</text>
+              <text x="38" y="474" fill="#f2ece1" font-family="Inter" font-size="12" font-weight="600">6 Sampel Transaksi NTU</text>
+              <text x="38" y="492" fill="#9ba8bf" font-family="JetBrains Mono" font-size="10">SI-1188 s/d CR-BETA-08D</text>
+              <text x="38" y="510" fill="#dfaa5b" font-family="JetBrains Mono" font-size="10">Tabel Interaktif + Inspector</text>
+            </g>
+
+            <!-- Node: Binomial CUER Engine -->
+            <g id="node-binomial" class="node-group" onclick="selectOrgan('binomial')">
+              <rect class="base-plate" x="268" y="434" width="225" height="96" rx="6" fill="#111b2e" stroke="#384d73" stroke-width="1.5"/>
+              <text x="282" y="456" fill="#dfaa5b" font-family="JetBrains Mono" font-size="10" font-weight="600">09. BINOMIAL CUER ENGINE</text>
+              <text x="282" y="474" fill="#f2ece1" font-family="Inter" font-size="12" font-weight="600">Kalkulator &amp; Kurva Arens 15-9</text>
+              <text x="282" y="492" fill="#9ba8bf" font-family="JetBrains Mono" font-size="10">computeBinomialCuerPercent()</text>
+              <text x="282" y="510" fill="#7cc4e8" font-family="JetBrains Mono" font-size="10">Bisection 36-iterasi (95% Conf.)</text>
+            </g>
+
+            <!-- Node: Materiality & AJE Ledger -->
+            <g id="node-aje" class="node-group" onclick="selectOrgan('aje')">
+              <rect class="base-plate" x="512" y="434" width="224" height="96" rx="6" fill="#111b2e" stroke="#384d73" stroke-width="1.5"/>
+              <text x="526" y="456" fill="#7cc4e8" font-family="JetBrains Mono" font-size="10" font-weight="600">10. SA 320 &amp; REKAP AJE</text>
+              <text x="526" y="474" fill="#f2ece1" font-family="Inter" font-size="12" font-weight="600">Materialitas &amp; Jurnal KKP</text>
+              <text x="526" y="492" fill="#9ba8bf" font-family="JetBrains Mono" font-size="10">Overstatement Rp 1,650M vs TE</text>
+              <text x="526" y="510" fill="#f27474" font-family="JetBrains Mono" font-size="10">AJE 1a, 1b, 1c, 2 (Rp 2,831.5M)</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Quick Selector Pills for All 10 Organs -->
+      <div class="pt-1">
+        <span class="block text-xs font-mono uppercase tracking-wider text-nocturne-muted mb-2">Indeks Cepat Komponen Dokumen:</span>
+        <div id="organ-pills" class="flex flex-wrap gap-1.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Deep Anatomy Inspector & Live Sandbox Simulator (5 cols) -->
+    <aside class="lg:col-span-5 flex flex-col gap-6">
+
+      <!-- Organ Dissection Card -->
+      <div class="bg-nocturne-base border border-nocturne-variant rounded-xl p-5 shadow-xl">
+        <div class="flex items-center justify-between gap-2 border-b border-nocturne-variant pb-3 mb-4">
+          <span id="detail-tier-badge" class="px-2.5 py-1 text-xs font-mono uppercase rounded bg-nocturne-brass/15 text-nocturne-brass border border-nocturne-brass/30">
+            TIER 2 · STASIUN MEKANIK
+          </span>
+          <span id="detail-code-tag" class="text-xs font-mono text-nocturne-sky">
+            #station-dual-rail
+          </span>
+        </div>
+
+        <h2 id="detail-title" class="font-serif text-2xl font-medium text-nocturne-text mb-2">
+          Stasiun 1: Dual-Rail Optical Sorter
+        </h2>
+        <p id="detail-role" class="text-sm text-nocturne-muted leading-relaxed mb-4">
+          Memvisualisasikan perbedaan arah pengujian audit (Direction of Tests) menurut Arens Bab 14 antara Vouching (menguji Occurrence) dan Tracing (menguji Completeness).
+        </p>
+
+        <!-- Technical Breakdown Grid -->
+        <div class="space-y-3 mb-4">
+          <div class="bg-nocturne-bg border border-nocturne-variant rounded-lg p-3">
+            <span class="block text-[11px] font-mono uppercase tracking-wider text-nocturne-brass mb-1">
+              Mekanisme &amp; Logika Kode
+            </span>
+            <p id="detail-logic" class="text-xs text-nocturne-text leading-relaxed font-mono">
+              Mengubah atribut opacity &amp; stroke jalur SVG (#rail-vouching-path vs #rail-tracing-path) berdasarkan appState.direction dan memindahkan suar fault (#optical-gate-beacon) ke titik dokumen yang hilang.
+            </p>
+          </div>
+
+          <div class="bg-nocturne-bg border border-nocturne-variant rounded-lg p-3">
+            <span class="block text-[11px] font-mono uppercase tracking-wider text-nocturne-sky mb-1">
+              Relevansi Kasus Audit (PT NTU — KKP B.100)
+            </span>
+            <p id="detail-audit" class="text-xs text-nocturne-muted leading-relaxed">
+              Pada mode Vouching (SJ → BL), sistem menangkap faktur fiktif SI-2023-1191 (Rp 1,200M) karena ketiadaan Bill of Lading. Pada mode Tracing (BL → SJ), sistem menangkap pengiriman BL-7892 (Rp 500M) yang belum ditagih di tahun 2023.
+            </p>
+          </div>
+        </div>
+
+        <!-- Connected Dependencies -->
+        <div>
+          <span class="block text-[11px] font-mono uppercase tracking-wider text-nocturne-muted mb-2">
+            Koneksi &amp; Dependensi Antar-Komponen:
+          </span>
+          <div id="detail-deps" class="flex flex-wrap gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini Live Lab: Test the Core Binomial & Control Formula from the Document -->
+      <div class="bg-nocturne-base border border-nocturne-variant rounded-xl p-5 shadow-xl">
+        <div class="flex items-center justify-between gap-2 border-b border-nocturne-variant pb-3 mb-3">
+          <div>
+            <h3 class="font-serif text-lg text-nocturne-text">Laboratorium Mini: Mesin Statistik Dokumen</h3>
+            <p class="text-xs font-mono text-nocturne-muted">Uji langsung fungsi computeBinomialCuerPercent(n, x)</p>
+          </div>
+          <span id="sim-verdict-badge" class="px-2 py-1 text-xs font-mono rounded bg-nocturne-coral/15 text-nocturne-coral border border-nocturne-coral/40">
+            CUER &gt; TER
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+          <div class="bg-nocturne-bg border border-nocturne-variant rounded-lg p-3">
+            <div class="flex justify-between text-xs font-mono mb-1">
+              <span class="text-nocturne-muted">Ukuran Sampel (n)</span>
+              <span id="sim-n-label" class="text-nocturne-brass font-semibold">50</span>
+            </div>
+            <input type="range" id="sim-n" min="25" max="120" step="5" value="50" oninput="updateMiniLab()" class="w-full accent-nocturne-brass cursor-pointer">
+          </div>
+
+          <div class="bg-nocturne-bg border border-nocturne-variant rounded-lg p-3">
+            <div class="flex justify-between text-xs font-mono mb-1">
+              <span class="text-nocturne-muted">Tolerable Rate (TER)</span>
+              <span id="sim-ter-label" class="text-nocturne-sky font-semibold">5.0%</span>
+            </div>
+            <input type="range" id="sim-ter" min="2" max="10" step="0.5" value="5" oninput="updateMiniLab()" class="w-full accent-nocturne-sky cursor-pointer">
+          </div>
+        </div>
+
+        <!-- Control Switches inside Mini Lab -->
+        <div class="grid grid-cols-2 gap-2 mb-4">
+          <button type="button" id="sim-btn-credit" onclick="toggleSimControl('credit')" class="p-2.5 rounded-lg border text-left transition-all bg-nocturne-coral/10 border-nocturne-coral text-nocturne-text">
+            <span class="block text-xs font-mono font-semibold" id="sim-credit-title">Credit Override: AKTIF</span>
+            <span class="block text-[11px] text-nocturne-muted">+1 deviasi (SI-1189)</span>
+          </button>
+
+          <button type="button" id="sim-btn-sod" onclick="toggleSimControl('sod')" class="p-2.5 rounded-lg border text-left transition-all bg-nocturne-coral/10 border-nocturne-coral text-nocturne-text">
+            <span class="block text-xs font-mono font-semibold" id="sim-sod-title">Geneva SoD: BYPASS</span>
+            <span class="block text-[11px] text-nocturne-muted">Risiko Lapping 8 Hari</span>
+          </button>
+        </div>
+
+        <!-- Output Telemetry Readout -->
+        <div class="grid grid-cols-3 gap-2 bg-nocturne-bg border border-nocturne-variant rounded-lg p-3 text-center">
+          <div>
+            <span class="block text-[10px] font-mono uppercase text-nocturne-muted">Deviasi (x)</span>
+            <span id="sim-out-x" class="font-mono text-lg font-semibold text-nocturne-text">4</span>
+          </div>
+          <div>
+            <span class="block text-[10px] font-mono uppercase text-nocturne-muted">SER (x/n)</span>
+            <span id="sim-out-ser" class="font-mono text-lg font-semibold text-nocturne-sky">8.0%</span>
+          </div>
+          <div>
+            <span class="block text-[10px] font-mono uppercase text-nocturne-muted">CUER (95%)</span>
+            <span id="sim-out-cuer" class="font-mono text-lg font-semibold text-nocturne-coral">17.8%</span>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    const ORGANS = {
+      hero: {
+        id: 'hero',
+        tier: 'TIER 1 · LAPISAN PRESENTASI',
+        code: 'header.hero-header',
+        svgNode: 'node-hero',
+        title: '01. Hero Header & Batch Runner',
+        role: 'Menyajikan identitas kertas kerja audit (KKP B.100 PT Nusantara Teknologindo Utama, buku Arens Ed. 18 Bab 14–16) serta tombol aksi tingkat atas untuk menjalankan simulasi batch otomatis dan mengekspor laporan CSV.',
+        logic: 'runOpticalSort() menjalankan interval 650ms untuk memutar seluruh 6 spesimen secara berurutan melalui rig. exportKkpCsv() menyusun string CSV dari array SPECIMENS dan memanggil triggerFileDownload(). resetRigState() menerapkan pola konfirmasi dua-klik tanpa alert().',
+        audit: 'Memastikan auditor dapat mendemonstrasikan pengujian sampel secara beruntun maupun mengunduh jejak kertas kerja KKP B.100 secara instan.',
+        deps: ['telemetry', 'specimens', 'station_rail']
+      },
+      telemetry: {
+        id: 'telemetry',
+        tier: 'TIER 1 · LAPISAN PRESENTASI',
+        code: 'section.telemetry-strip',
+        svgNode: 'node-telemetry',
+        title: '02. Live Telemetry Strip (5 KPI)',
+        role: 'Menampilkan hasil akhir kalkulasi sampling atribut dan kesimpulan audit secara langsung di bagian atas layar (Lead with the Result): ukuran sampel (n), SER, TER, CUER, dan Vonis Reliabilitas Pengendalian.',
+        logic: 'Diperbarui secara reaktif oleh updateTelemetryAndCharts() setiap kali tuas kontrol, slider n/TER, atau sakelar pengendalian internal diubah.',
+        audit: 'Secara otomatis membandingkan CUER terhadap TER dan salah saji bersih (Rp 1,650M) terhadap Performance Materiality (TE Rp 600M) untuk menentukan apakah pengujian substantif harus diperluas.',
+        deps: ['binomial', 'console', 'aje']
+      },
+      console: {
+        id: 'console',
+        tier: 'TIER 1 · KONTROL INTERAKTIF',
+        code: 'aside.control-deck',
+        svgNode: 'node-console',
+        title: '03. Rig Control Console (6 Tuas Audit)',
+        role: 'Panel kendali utama di sisi kiri yang memungkinkan pengguna mengatur Siklus Audit (Penjualan vs Penerimaan Kas), Arah Rel Optik (Vouching vs Tracing), Fokus Asersi, Ukuran Sampel (n), TER, dan status defisiensi SA 265.',
+        logic: 'Setiap tombol dan slider memutasi objek global appState, memanggil renderAll() untuk memperbarui SVG dan grafik, serta menyimpan state secara asinkron lewat persistState().',
+        audit: 'Memungkinkan simulasi "Before vs After" remediasi pengendalian internal: mengunci Geneva SoD dan Credit Gate akan menurunkan jumlah deviasi dan mengubah status spesimen terkait.',
+        deps: ['station_rail', 'station_geneva', 'binomial']
+      },
+      station_rail: {
+        id: 'station_rail',
+        tier: 'TIER 2 · STASIUN MEKANIK SVG',
+        code: '#station-dual-rail',
+        svgNode: 'node-station-rail',
+        title: '04. Stasiun 1: Dual-Rail Optical Sorter',
+        role: 'Memvisualisasikan perbedaan arah pengujian audit (Direction of Tests) menurut Arens Bab 14 antara Vouching (menguji Occurrence) dan Tracing (menguji Completeness).',
+        logic: 'Mengubah atribut opacity & animasi garis putus-putus pada #rail-vouching-path (SJ → SI → BL → SO) dan #rail-tracing-path (BL → SI → SJ), serta mengarahkan suar deteksi (#optical-gate-beacon) ke titik dokumen yang hilang.',
+        audit: 'Pada mode Vouching, menangkap faktur fiktif SI-2023-1191 (Rp 1,200M) karena ketiadaan Bill of Lading. Pada mode Tracing, menangkap pengiriman BL-7892 (Rp 500M) yang terlambat ditagih pada Jan 2024.',
+        deps: ['console', 'specimens']
+      },
+      station_caliper: {
+        id: 'station_caliper',
+        tier: 'TIER 2 · STASIUN MEKANIK SVG',
+        code: '#station-caliper',
+        svgNode: 'node-station-caliper',
+        title: '05. Stasiun 2: 3-Way Match Comparator Caliper',
+        role: 'Kaliper mekanik tiga rahang yang membandingkan keselarasan kuantitas, harga, dan otorisasi kredit antara Sales Order (SO), Bill of Lading (BL), dan Sales Invoice (SI).',
+        logic: 'Mewarnai batang rahang #jaw-so-bar, #jaw-bl-bar, dan #jaw-si-bar serta jembatan #caliper-bridge menjadi hijau (aligned), kuning/oranye (override/delay), atau merah (BL missing) berdasarkan spesimen aktif.',
+        audit: 'Mendeteksi bypass batas kredit oleh Manajer Penjualan pada SI-2023-1189 (PT Sentosa Digital, Rp 840M) serta hilangnya dokumen pendukung pada SI-2023-1191.',
+        deps: ['specimens', 'console']
+      },
+      station_chrono: {
+        id: 'station_chrono',
+        tier: 'TIER 2 · STASIUN MEKANIK SVG',
+        code: '#station-chronograph',
+        svgNode: 'node-station-chrono',
+        title: '06. Stasiun 3: Cutoff Differential Chronograph',
+        role: 'Kronograf diferensial dengan garis meridian 31 Desember (H-0) dan jendela uji H-5 hingga H+5 untuk membandingkan tanggal pengiriman fisik dengan tanggal pencatatan faktur.',
+        logic: 'Menghitung sudut rotasi trigonometri untuk jarum pengiriman (#chrono-ship-hand) dan jarum faktur (#chrono-inv-hand) dari properti cutoffOffsetDays pada setiap spesimen.',
+        audit: 'Mengungkap kesalahan pisah batas (cutoff) PSAK 72 pada SI-2023-1190 (PT Mega Telecom, Rp 950M): barang dikirim 31 Des dengan syarat FOB Destination namun tiba 3 Jan 2024.',
+        deps: ['specimens', 'aje']
+      },
+      station_geneva: {
+        id: 'station_geneva',
+        tier: 'TIER 2 · STASIUN MEKANIK SVG',
+        code: '#station-geneva',
+        svgNode: 'node-station-geneva',
+        title: '07. Stasiun 4: Geneva-Drive SoD Interlock',
+        role: 'Mekanisme roda gigi Geneva yang memodelkan pemisahan tugas (Segregation of Duties) antara fungsi kustodi kasir dan pencatatan buku pembantu piutang (AR Sub-Ledger).',
+        logic: 'Saat appState.sodLocked bernilai false, pin pengunci (#geneva-lock-pin) terangkat dan kedua roda gigi berputar bebas (risiko lapping). Saat true, pin turun mengunci roda gigi dan menghentikan animasi putaran.',
+        audit: 'Memodelkan temuan fraud lapping kasir sebesar Rp 500M (CR-BETA-08D) di mana giro PT Beta Grosir ditahan 8 hari dan ditutup dengan giro PT Gamma Selular.',
+        deps: ['console', 'specimens', 'telemetry']
+      },
+      specimens: {
+        id: 'specimens',
+        tier: 'TIER 3 · DATA & KERTAS KERJA',
+        code: 'const SPECIMENS = [...]',
+        svgNode: 'node-specimens',
+        title: '08. Specimen Working Paper Bench & Dossier',
+        role: 'Basis data terstruktur berisi 6 transaksi kunci dari kertas kerja KKP B.100 PT NTU beserta tabel interaktif dan panel inspeksi dossier di bawahnya.',
+        logic: 'selectSpecimen(id) menyinkronkan siklus audit, arah rel optik, fokus asersi, dan tampilan keempat stasiun isometrik sekaligus merender detail dokumen pada #specimen-inspector.',
+        audit: 'Mencakup spektrum lengkap skenario audit: transaksi valid (SI-1188), credit override (SI-1189), FOB Destination cutoff (SI-1190), penjualan fiktif (SI-1191), unbilled shipment (SI-2024-0001), dan lapping kas (CR-BETA-08D).',
+        deps: ['station_rail', 'station_caliper', 'station_chrono', 'station_geneva']
+      },
+      binomial: {
+        id: 'binomial',
+        tier: 'TIER 3 · MESIN STATISTIK',
+        code: 'computeBinomialCuerPercent(n, x)',
+        svgNode: 'node-binomial',
+        title: '09. Binomial CUER Engine & Kurva Arens 15-9',
+        role: 'Mesin statistik presisi yang menghitung batas atas tingkat penyimpangan (Computed Upper Exception Rate) pada tingkat keyakinan 95% (ARACR 5%) dan menggambar kurva SVG dinamis.',
+        logic: 'Menggunakan algoritma pencarian biner (bisection 36 iterasi) atas fungsi distribusi kumulatif binomial logaritmik untuk memecahkan P(X <= x | n, p) = 0.05 secara akurat tanpa tabel statis.',
+        audit: 'Membuktikan secara matematis mengapa dengan 3–4 deviasi pada sampel n = 50, nilai CUER (15.1%–17.8%) jauh melampaui TER (5.0%), sehingga auditor wajib menolak keandalan pengendalian.',
+        deps: ['telemetry', 'console']
+      },
+      aje: {
+        id: 'aje',
+        tier: 'TIER 3 · MATERIALITAS & JURNAL',
+        code: 'const AJE_ROWS = [...]',
+        svgNode: 'node-aje',
+        title: '10. SA 320 Materiality Meter & Rekapitulasi AJE',
+        role: 'Membandingkan total salah saji bersih terhadap ambang batas materialitas SA 320 (SUM Rp 30M, Performance Materiality TE Rp 600M, Planning Materiality PM Rp 1,000M) serta menyajikan jurnal koreksi (AJE).',
+        logic: 'Menghitung persentase batang progres (#mat-fill-bar) terhadap skala Rp 2,000M dan merender tabel jurnal penyesuaian AJE 1a, 1b, 1c, dan AJE 2 (PPN 11%) dengan total seimbang Rp 2,831.5M.',
+        audit: 'Menunjukkan bahwa salah saji bersih penjualan & piutang sebesar Rp 1,650M melampaui PM (Rp 1,000M), sehingga manajemen wajib membukukan jurnal koreksi agar laporan keuangan terhindar dari opini modifikasian.',
+        deps: ['telemetry', 'specimens']
+      }
+    };
+
+    let currentOrganId = 'station_rail';
+    let isExploded = false;
+    let simCreditLocked = false;
+    let simSodLocked = false;
+
+    /* Exact Binomial 95% CUER function extracted from the uploaded document */
+    function computeBinomialCuerPercent(n, x) {
+      if (n <= 0) return 100;
+      if (x >= n) return 100;
+      if (x === 0) return (1 - Math.pow(0.05, 1 / n)) * 100;
+
+      function logComb(nn, kk) {
+        let res = 0;
+        for (let i = 1; i <= kk; i++) {
+          res += Math.log(nn - kk + i) - Math.log(i);
+        }
+        return res;
+      }
+
+      function binomCdf(nn, xx, p) {
+        if (p <= 0) return 1;
+        if (p >= 1) return 0;
+        let sum = 0;
+        for (let k = 0; k <= xx; k++) {
+          const lp = logComb(nn, k) + k * Math.log(p) + (nn - k) * Math.log(1 - p);
+          sum += Math.exp(lp);
+        }
+        return sum;
+      }
+
+      let lo = x / n;
+      let hi = 1.0;
+      for (let iter = 0; iter < 36; iter++) {
+        const mid = (lo + hi) / 2;
+        if (binomCdf(n, x, mid) > 0.05) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      return ((lo + hi) / 2) * 100;
+    }
+
+    function renderPills() {
+      const container = document.getElementById('organ-pills');
+      if (!container) return;
+      container.innerHTML = Object.values(ORGANS).map(org => {
+        const active = org.id === currentOrganId;
+        return `
+          <button type="button" onclick="selectOrgan('${org.id}')"
+            class="px-2.5 py-1 rounded text-xs font-mono transition-all border ${
+              active
+                ? 'bg-nocturne-brass text-nocturne-bg border-nocturne-brass font-semibold'
+                : 'bg-nocturne-bg text-nocturne-muted border-nocturne-variant hover:border-nocturne-outline hover:text-nocturne-text'
+            }">
+            ${org.title.split(':')[0]}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectOrgan(id) {
+      const org = ORGANS[id];
+      if (!org) return;
+      currentOrganId = id;
+
+      /* Highlight SVG node */
+      document.querySelectorAll('.node-group').forEach(el => el.classList.remove('node-selected'));
+      const targetSvg = document.getElementById(org.svgNode);
+      if (targetSvg) targetSvg.classList.add('node-selected');
+
+      /* Update Detail Card */
+      document.getElementById('detail-tier-badge').textContent = org.tier;
+      document.getElementById('detail-code-tag').textContent = org.code;
+      document.getElementById('detail-title').textContent = org.title;
+      document.getElementById('detail-role').textContent = org.role;
+      document.getElementById('detail-logic').textContent = org.logic;
+      document.getElementById('detail-audit').textContent = org.audit;
+
+      const depsEl = document.getElementById('detail-deps');
+      depsEl.innerHTML = org.deps.map(depId => {
+        const dep = ORGANS[depId];
+        if (!dep) return '';
+        return `
+          <button type="button" onclick="selectOrgan('${dep.id}')"
+            class="px-2.5 py-1 rounded text-xs font-mono bg-nocturne-high border border-nocturne-outline text-nocturne-sky hover:border-nocturne-brass hover:text-nocturne-brass transition-all">
+            ↗ ${dep.title}
+          </button>
+        `;
+      }).join('');
+
+      renderPills();
+    }
+
+    function setLayer(layer) {
+      const tabs = ['all', 'ui', 'rig', 'engine'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (!btn) return;
+        if (t === layer) {
+          btn.className = 'layer-tab px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider border transition-all bg-nocturne-brass text-nocturne-bg border-nocturne-brass font-semibold';
+        } else {
+          btn.className = 'layer-tab px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider border border-nocturne-outline bg-nocturne-base text-nocturne-muted hover:text-nocturne-text transition-all';
+        }
+      });
+
+      const gUi = document.getElementById('group-tier-ui');
+      const gRig = document.getElementById('group-tier-rig');
+      const gEng = document.getElementById('group-tier-engine');
+
+      gUi.style.opacity = (layer === 'all' || layer === 'ui') ? '1' : '0.22';
+      gRig.style.opacity = (layer === 'all' || layer === 'rig') ? '1' : '0.22';
+      gEng.style.opacity = (layer === 'all' || layer === 'engine') ? '1' : '0.22';
+
+      if (layer === 'ui') selectOrgan('console');
+      if (layer === 'rig') selectOrgan('station_rail');
+      if (layer === 'engine') selectOrgan('binomial');
+    }
+
+    function toggleExplode() {
+      isExploded = !isExploded;
+      const btn = document.getElementById('btn-explode');
+      const gUi = document.getElementById('group-tier-ui');
+      const gEng = document.getElementById('group-tier-engine');
+
+      if (isExploded) {
+        btn.textContent = 'Mode Terpadu (Assembled)';
+        btn.classList.add('bg-nocturne-brass', 'text-nocturne-bg');
+        gUi.setAttribute('transform', 'translate(0, -10)');
+        gEng.setAttribute('transform', 'translate(0, 12)');
+      } else {
+        btn.textContent = 'Mode Terpisah (Exploded)';
+        btn.classList.remove('bg-nocturne-brass', 'text-nocturne-bg');
+        gUi.setAttribute('transform', 'translate(0, 0)');
+        gEng.setAttribute('transform', 'translate(0, 0)');
+      }
+    }
+
+    function triggerSignalPulse() {
+      const sequence = ['console', 'station_rail', 'station_caliper', 'station_chrono', 'station_geneva', 'specimens', 'binomial', 'aje', 'telemetry'];
+      let i = 0;
+      selectOrgan(sequence[0]);
+      const timer = setInterval(() => {
+        i++;
+        if (i >= sequence.length) {
+          clearInterval(timer);
+          return;
+        }
+        selectOrgan(sequence[i]);
+      }, 420);
+    }
+
+    function toggleSimControl(type) {
+      if (type === 'credit') {
+        simCreditLocked = !simCreditLocked;
+        const btn = document.getElementById('sim-btn-credit');
+        const title = document.getElementById('sim-credit-title');
+        if (simCreditLocked) {
+          btn.className = 'p-2.5 rounded-lg border text-left transition-all bg-nocturne-mint/10 border-nocturne-mint text-nocturne-text';
+          title.textContent = 'Credit Gate: TERKUNCI';
+        } else {
+          btn.className = 'p-2.5 rounded-lg border text-left transition-all bg-nocturne-coral/10 border-nocturne-coral text-nocturne-text';
+          title.textContent = 'Credit Override: AKTIF';
+        }
+      } else if (type === 'sod') {
+        simSodLocked = !simSodLocked;
+        const btn = document.getElementById('sim-btn-sod');
+        const title = document.getElementById('sim-sod-title');
+        if (simSodLocked) {
+          btn.className = 'p-2.5 rounded-lg border text-left transition-all bg-nocturne-mint/10 border-nocturne-mint text-nocturne-text';
+          title.textContent = 'Geneva SoD: TERKUNCI';
+        } else {
+          btn.className = 'p-2.5 rounded-lg border text-left transition-all bg-nocturne-coral/10 border-nocturne-coral text-nocturne-text';
+          title.textContent = 'Geneva SoD: BYPASS';
+        }
+      }
+      updateMiniLab();
+    }
+
+    function updateMiniLab() {
+      const n = Number(document.getElementById('sim-n').value);
+      const ter = Number(document.getElementById('sim-ter').value);
+      document.getElementById('sim-n-label').textContent = n;
+      document.getElementById('sim-ter-label').textContent = `${ter.toFixed(1)}%`;
+
+      /* Base 3 substantive misstatements + 1 if credit override active + 1 if SoD bypassed */
+      let x = 3;
+      if (!simCreditLocked) x += 1;
+      if (!simSodLocked) x += 1;
+
+      const ser = (x / n) * 100;
+      const cuer = computeBinomialCuerPercent(n, x);
+      const pass = cuer <= ter;
+
+      document.getElementById('sim-out-x').textContent = x;
+      document.getElementById('sim-out-ser').textContent = `${ser.toFixed(1)}%`;
+      const cuerEl = document.getElementById('sim-out-cuer');
+      cuerEl.textContent = `${cuer.toFixed(1)}%`;
+      cuerEl.className = `font-mono text-lg font-semibold ${pass ? 'text-nocturne-mint' : 'text-nocturne-coral'}`;
+
+      const badge = document.getElementById('sim-verdict-badge');
+      if (pass) {
+        badge.textContent = 'CUER <= TER (RELIABLE)';
+        badge.className = 'px-2 py-1 text-xs font-mono rounded bg-nocturne-mint/15 text-nocturne-mint border border-nocturne-mint/40';
+      } else {
+        badge.textContent = 'CUER > TER (REJECT)';
+        badge.className = 'px-2 py-1 text-xs font-mono rounded bg-nocturne-coral/15 text-nocturne-coral border border-nocturne-coral/40';
+      }
+    }
+
+    /* Initialize */
+    selectOrgan('station_rail');
+    updateMiniLab();
+  </script>
+</body>
+</html>
